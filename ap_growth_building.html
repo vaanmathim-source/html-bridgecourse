@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Growth — Building Floors Animation</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --card-bg: #ffffff;
+    --border: #e2e0d8;
+    --border-strong: #c9c6ba;
+    --text-primary: #2c2c2a;
+    --text-secondary: #6b6a63;
+    --accent-bg: #eaf3de;
+    --accent-text: #3b6d11;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px 36px;
+    max-width: 560px;
+    width: 100%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 2px;
+    text-align: center;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: center;
+    margin: 0 0 22px;
+  }
+  .stage {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 28px;
+    margin-bottom: 18px;
+  }
+  .tower-col {
+    position: relative;
+    width: 86px;
+    height: 320px;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  #ground {
+    height: 32px;
+    background: #f1f0e9;
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #floors-stack {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .floor {
+    height: 0px;
+    opacity: 0;
+    transition: height .45s cubic-bezier(.2,.8,.2,1), opacity .35s;
+    border-left: 1px solid var(--border-strong);
+    border-right: 1px solid var(--border-strong);
+    border-top: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .ruler-col {
+    position: relative;
+    width: 70px;
+    height: 320px;
+  }
+  .ruler-line {
+    position: absolute;
+    left: 14px;
+    top: 6px;
+    bottom: 34px;
+    width: 1px;
+    background: var(--border-strong);
+  }
+  .tick-wrap {
+    position: absolute;
+    left: 0;
+    width: 70px;
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  .tick-line {
+    position: absolute;
+    left: 4px;
+    width: 16px;
+    height: 1px;
+    background: var(--border-strong);
+    top: -56px;
+  }
+  .tick-label {
+    position: absolute;
+    left: 24px;
+    top: -64px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  #step-banner {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-secondary);
+    min-height: 22px;
+    margin-bottom: 16px;
+    transition: opacity .25s;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background .15s, transform .08s;
+  }
+  button:hover { background: #f3f2ee; }
+  button:active { transform: scale(0.97); }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  #reset-btn {
+    background: transparent;
+    border-color: var(--border);
+  }
+  .diff-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: 30px;
+    margin-bottom: 6px;
+  }
+  .chip {
+    opacity: 0;
+    transition: opacity .4s;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  #final-msg {
+    display: none;
+    text-align: center;
+    background: #f7f6f1;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-top: 10px;
+    opacity: 0;
+    transition: opacity .5s;
+  }
+  #final-msg .line1 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  #final-msg .line2 {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .icon {
+    font-size: 14px;
+    margin-right: 5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>AP growth — building floors</h1>
+  <p class="subtitle">Tap "add a floor" and watch the height grow by the same amount, every time.</p>
+
+  <div class="stage">
+    <div class="tower-col">
+      <div id="ground">Ground</div>
+      <div id="floors-stack"></div>
+    </div>
+    <div class="ruler-col">
+      <div class="ruler-line"></div>
+      <div id="tick-stack"></div>
+    </div>
+  </div>
+
+  <div id="step-banner">Tap "add a floor" to begin</div>
+
+  <div class="controls">
+    <button id="add-btn" onclick="addFloor()">
+      <span class="icon">＋</span>add a floor
+    </button>
+    <button id="reset-btn" onclick="resetTower()">
+      <span class="icon">↺</span>reset
+    </button>
+  </div>
+
+  <div class="diff-row" id="diff-row"></div>
+
+  <div id="final-msg">
+    <div class="line1">Same increase every time</div>
+    <div class="line2">Common difference d = 3 m — that constant jump is what makes this an arithmetic progression.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var d = 3;
+  var n = 0;
+  var maxFloors = 5;
+  var colors = ['#1D9E75', '#378ADD', '#7F77DD', '#D85A30', '#EF9F27'];
+
+  window.addFloor = function(){
+    if (n >= maxFloors) return;
+    n++;
+    var newHeight = n * d;
+
+    var stack = document.getElementById('floors-stack');
+    var floor = document.createElement('div');
+    floor.className = 'floor';
+    floor.style.background = colors[(n-1) % colors.length];
+    floor.innerHTML = '<span>Floor ' + n + '</span>';
+    stack.appendChild(floor);
+
+    var ticks = document.getElementById('tick-stack');
+    var tickWrap = document.createElement('div');
+    tickWrap.className = 'tick-wrap';
+    tickWrap.style.bottom = ((n-1) * 56 + 34) + 'px';
+    tickWrap.innerHTML =
+      '<div class="tick-line"></div>' +
+      '<div class="tick-label">' + newHeight + ' m</div>';
+    ticks.appendChild(tickWrap);
+
+    requestAnimationFrame(function(){
+      floor.style.height = '56px';
+      floor.style.opacity = '1';
+      tickWrap.style.opacity = '1';
+    });
+
+    var banner = document.getElementById('step-banner');
+    var prevHeight = newHeight - d;
+    banner.style.opacity = '0';
+    setTimeout(function(){
+      banner.textContent = prevHeight + ' m  +3 m  →  ' + newHeight + ' m';
+      banner.style.opacity = '1';
+    }, 150);
+
+    var diffRow = document.getElementById('diff-row');
+    if (n > 1) {
+      var chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = '+3 m';
+      diffRow.appendChild(chip);
+      requestAnimationFrame(function(){ chip.style.opacity = '1'; });
+    }
+
+    var addBtn = document.getElementById('add-btn');
+    if (n >= maxFloors) {
+      addBtn.disabled = true;
+      setTimeout(function(){
+        var fm = document.getElementById('final-msg');
+        fm.style.display = 'block';
+        requestAnimationFrame(function(){ fm.style.opacity = '1'; });
+        banner.textContent = 'Sequence complete: 0, 3, 6, 9, 12, 15';
+      }, 500);
+    }
+  };
+
+  window.resetTower = function(){
+    n = 0;
+    document.getElementById('floors-stack').innerHTML = '';
+    document.getElementById('tick-stack').innerHTML = '';
+    document.getElementById('diff-row').innerHTML = '';
+    var fm = document.getElementById('final-msg');
+    fm.style.display = 'none';
+    fm.style.opacity = '0';
+    document.getElementById('step-banner').textContent = 'Tap "add a floor" to begin';
+    var addBtn = document.getElementById('add-btn');
+    addBtn.disabled = false;
+  };
+})();
+</script>
+
+</body>
+</html>

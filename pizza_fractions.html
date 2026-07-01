@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sharing a Pizza — Fractions</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --card-bg: #ffffff;
+    --border: #e2e0d8;
+    --border-strong: #c9c6ba;
+    --text-primary: #2c2c2a;
+    --text-secondary: #6b6a63;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg);
+    font-family: -apple-system, "Segoe UI", Arial, Helvetica, sans-serif;
+    color: var(--text-primary);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px 32px 36px; max-width: 480px; width: 100%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 2px; text-align: center; }
+  .subtitle { font-size: 13px; color: var(--text-secondary); text-align: center; margin: 0 0 22px; }
+  .pizza-wrap { display: flex; justify-content: center; margin-bottom: 16px; }
+  #fraction-display { text-align: center; font-size: 30px; font-weight: 700; margin-bottom: 4px; }
+  #status-text { text-align: center; font-size: 13px; color: var(--text-secondary); min-height: 18px; margin-bottom: 18px; }
+  .controls { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 500; padding: 9px 18px;
+    border-radius: var(--radius); border: 1px solid var(--border-strong);
+    background: #fff; color: var(--text-primary); cursor: pointer;
+    transition: background .15s, transform .08s;
+  }
+  button:hover { background: #f3f2ee; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #reset-btn { background: transparent; border-color: var(--border); }
+  .who-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 30px; }
+  .chip {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+    opacity: 0; animation: fadeIn .3s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .chip-rahul { background: #FBEAE0; color: #A8431A; }
+  .chip-priya { background: #E4F2E9; color: #2E6B47; }
+  #legend { display:flex; justify-content:center; gap:18px; margin-top:18px; font-size:12px; color:var(--text-secondary); }
+  .legend-dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>🍕 Sharing a pizza</h1>
+  <p class="subtitle">Tap "eat a slice" — watch the fraction shrink as the pizza gets eaten.</p>
+
+  <div class="pizza-wrap">
+    <svg id="pizza-svg" width="220" height="220" viewBox="0 0 220 220">
+      <circle cx="110" cy="110" r="100" fill="#F0C75E" stroke="#c9c6ba" stroke-width="2"/>
+      <g id="slices"></g>
+    </svg>
+  </div>
+
+  <div id="fraction-display">8/8</div>
+  <div id="status-text">Whole pizza — nobody has eaten yet</div>
+
+  <div class="controls">
+    <button id="eat-btn" onclick="eatSlice()">🍕 Eat a slice</button>
+    <button id="reset-btn" onclick="resetPizza()">↺ Reset</button>
+  </div>
+
+  <div class="who-row" id="who-row"></div>
+
+  <div id="legend">
+    <span><span class="legend-dot" style="background:#E8743B;"></span>Rahul (3/8)</span>
+    <span><span class="legend-dot" style="background:#4C9F70;"></span>Priya (2/8)</span>
+    <span><span class="legend-dot" style="background:#F4D88A;"></span>Remaining (3/8)</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var total = 8;
+  var eaten = 0;
+  var cx = 110, cy = 110, r = 100;
+  // First 3 slices = Rahul, next 2 = Priya, last 3 = remain uneaten
+  var names = ['Rahul','Rahul','Rahul','Priya','Priya','','',''];
+
+  function polarToCart(cx, cy, r, angleDeg){
+    var a = (angleDeg-90) * Math.PI/180;
+    return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+  }
+
+  function drawSlices(){
+    var g = document.getElementById('slices');
+    g.innerHTML = '';
+    var anglePer = 360/total;
+    for (var i=0; i<total; i++){
+      if (i < eaten) continue;
+      var start = i*anglePer;
+      var end = (i+1)*anglePer;
+      var p1 = polarToCart(cx,cy,r,start);
+      var p2 = polarToCart(cx,cy,r,end);
+      var path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      var d = 'M'+cx+','+cy+' L'+p1.x+','+p1.y+' A'+r+','+r+' 0 0 1 '+p2.x+','+p2.y+' Z';
+      path.setAttribute('d', d);
+      path.setAttribute('fill', i % 2 === 0 ? '#F4D88A' : '#F0C75E');
+      path.setAttribute('stroke', '#c9c6ba');
+      path.setAttribute('stroke-width', '1.5');
+      g.appendChild(path);
+    }
+  }
+
+  window.eatSlice = function(){
+    if (eaten >= total) return;
+    var who = names[eaten];
+    eaten++;
+    drawSlices();
+    document.getElementById('fraction-display').textContent = (total-eaten) + '/' + total + ' left';
+    var status = document.getElementById('status-text');
+    if (who) {
+      status.textContent = who + ' ate a slice — ' + eaten + '/' + total + ' eaten so far';
+    } else {
+      status.textContent = eaten + '/' + total + ' eaten so far';
+    }
+
+    if (who) {
+      var row = document.getElementById('who-row');
+      var chip = document.createElement('div');
+      chip.className = 'chip ' + (who === 'Rahul' ? 'chip-rahul' : 'chip-priya');
+      chip.textContent = who + ' +1/8';
+      row.appendChild(chip);
+    }
+
+    if (eaten >= total) {
+      var btn = document.getElementById('eat-btn');
+      btn.disabled = true;
+      status.textContent = 'All gone! Rahul ate 3/8, Priya ate 2/8, 3/8 remained uneaten';
+    }
+  };
+
+  window.resetPizza = function(){
+    eaten = 0;
+    drawSlices();
+    document.getElementById('fraction-display').textContent = '8/8';
+    document.getElementById('status-text').textContent = 'Whole pizza — nobody has eaten yet';
+    document.getElementById('who-row').innerHTML = '';
+    var btn = document.getElementById('eat-btn');
+    btn.disabled = false;
+  };
+
+  drawSlices();
+})();
+</script>
+
+</body>
+</html>
